@@ -41,6 +41,7 @@ builder.Services.AddScoped<IGradingService, GradingService>();
 
 var app = builder.Build();
 
+//// can once again be commented out during run if database already exists
 //// for importing --------------------------------------------------
 //Console.WriteLine("Arguments: " + string.Join(" | ", args));
 
@@ -67,6 +68,9 @@ var app = builder.Build();
 //    return;
 //}
 //// end of importation --------------------------------------------
+
+
+
 
 //// Configure the HTTP request pipeline.
 //if (app.Environment.IsDevelopment())

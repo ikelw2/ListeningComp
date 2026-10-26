@@ -55,7 +55,8 @@
 //        // directly from the command line (quick local/dev workflow).
 //        // If you use EF migrations in your workflow, prefer
 //        // Database.MigrateAsync instead and keep migrations in source.
-//        await _db.Database.EnsureCreatedAsync(cancellationToken);
+//        // before: await _db.Database.EnsureCreatedAsync(cancellationToken);
+//        await _db.Database.MigrateAsync (cancellationToken); // worked on 20261026
 
 //        var existingKeys = await _db.Passages
 //            .Where(p => p.ImportKey != null)

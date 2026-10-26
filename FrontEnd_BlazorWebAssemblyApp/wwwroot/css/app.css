@@ -13,7 +13,7 @@
 }
 
 .content {
-    /* font-size will be set inline from MainLayout for immediate effect */
+    /* MainLayout sets the font-size custom property on the app wrapper. */
 }
 
 /* Headings inherit the app font size so they scale with the slider */
@@ -45,7 +45,7 @@ html, body {
     --gutter-text: #F000B8;
     --gutter-source: #C0C0C0;
     --gutter-media: #207f5c;
-    /* font scaling variable (set inline on app-wrapper): --app-font-size */
+    /* MainLayout updates --app-font-size dynamically from the slider. */
     font-size: var(--app-font-size, 16px);
     background-color: var(--bg-color);
     color: var(--text-color);
@@ -76,7 +76,7 @@ html, body {
 }
 
 .content {
-    /* content inherits font-size from .app-wrapper via var(--app-font-size) */
+    /* Content inherits font-size from .app-wrapper via --app-font-size. */
 }
 
 /* Make form controls and interactive elements inherit the app font size */

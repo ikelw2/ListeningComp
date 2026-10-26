@@ -1,11 +1,5 @@
 @page "/passages/{Id}"
 @page "/passage/{Id}"
-@code {
-    // color variables for this page (can be adjusted or replaced by CSS variables)
-    private readonly string _colorPrimary = "#FAFAFA"; // background (light mode)
-    private readonly string _colorSecondary = "#121212"; // text (light mode)
-    private readonly string _colorTertiary = "#BDBDBD"; // translation (light mode)
-}
 @using SharedDtoClassLibrary.DTOs
 @using System.Text.Json
 @using System.Text.RegularExpressions
@@ -24,7 +18,7 @@ else if (!string.IsNullOrEmpty(_error))
 else if (_session is not null)
 {
     @* Music toggle and questions toggle buttons placed before the media (same line) *@
-    <div style="margin-top:0.5rem; margin-bottom:0.5rem; display:flex; gap:0.5rem; align-items:center;">
+    <div class="passage-toggle-row">
         <button class="btn btn-music" @onclick="ToggleMedia">&#9835;</button>
         <button class="btn btn-questions" @onclick="ToggleQuestions">?</button>
     </div>
@@ -32,7 +26,7 @@ else if (_session is not null)
     @* Audio player (near top) *@
     @if (!string.IsNullOrEmpty(_mediaSrc) && _showMedia)
     {
-        <section aria-label="Audio" style="margin-bottom:1rem;" class="section-gutter media-gutter">
+        <section aria-label="Audio" class="section-gutter media-gutter passage-audio">
             <audio controls preload="metadata" src="@_mediaSrc">
                 Your browser does not support the audio element.
             </audio>
@@ -53,21 +47,21 @@ else if (_session is not null)
                     {
                         var a = answerIndex;
                         var id = $"radio_{q}_{a}";
-                        <div style="margin:4px 0;">
+                        <div class="passage-choice">
                             <input type="radio" id="@id" name="@($"q_{q}")" value="@a"
                                     checked="@(_selectedAnswers.Length > q && _selectedAnswers[q] == a)"
                                     @onchange="() => SelectAnswer(q, a)"
                                     disabled="@_showCorrectAnswers" />
-                            <label for="@id" style="text-decoration:@((_showCorrectAnswers && _correctChoicesByPosition != null && _correctChoicesByPosition.Length > q && _correctChoicesByPosition[q] == a) ? "underline" : "none")">@question.AnswerChoices[a]</label>
+                            <label for="@id" class="passage-answer-label @(IsCorrectChoice(q, a) ? "is-correct" : null)">@question.AnswerChoices[a]</label>
                         </div>
                     }
                 </fieldset>
             }
 
             @* Controls row: Text toggle and Answers button at bottom of questions; score text inline *@
-            <div style="margin-top:0.5rem; margin-bottom:0.5rem; display:flex; align-items:center; gap:0.5rem;">
+            <div class="passage-controls-row">
                 <button class="btn btn-text" @onclick="ToggleText">&#9776;</button>
-                <button class="btn btn-secondary" @onclick="ToggleAnswersAsync" style="background-color:var(--answer-color); color:#ffffff; border-color:transparent;">&#10004;</button>
+                <button class="btn btn-secondary passage-answer-button" @onclick="ToggleAnswersAsync">&#10004;</button>
                 @if (!string.IsNullOrEmpty(_scoreText))
                 {
                     <span>@_scoreText (@("reload page to clear this message"))</span>
@@ -78,30 +72,30 @@ else if (_session is not null)
 
     @if (_showText)
     {
-        <section id="textSection" style="margin-top:0.5rem;" class="section-gutter text-gutter">
+        <section id="textSection" class="section-gutter text-gutter passage-text">
             @* Transcription / Translation two-column table *@
-            <div style="overflow:auto;">
-                <table style="width:95%; border-collapse:collapse; margin-bottom:1rem;">
+            <div class="passage-text-scroll">
+                <table class="passage-transcript-table">
                     @for (var i = 0; i < _session.Transcription.Count; i++)
                     {
                         <tr class="trans-row">
-                            <td style="width:50%; padding:8px; vertical-align:top;">@StripHtml(_session.Transcription[i])</td>
-                            <td class="translation" style="width:50%; padding:8px; vertical-align:top;">@StripHtml(_session.Translation[i])</td>
+                            <td>@StripHtml(_session.Transcription[i])</td>
+                            <td class="translation">@StripHtml(_session.Translation[i])</td>
                         </tr>
                     }
                 </table>
             </div>
 
             @* Source toggle (button only) inside the transcript/translation section at the very bottom *@
-            <div style="margin-top:1rem; margin-bottom:0.5rem; display:flex; gap:0.75rem; align-items:center;">
-                <button class="btn btn-secondary" @onclick="ToggleSource" style="background-color:#C0C0C0; color:#000000; border-color:transparent;">&#9888;</button>
+            <div class="passage-source-toggle-row">
+                <button class="btn btn-secondary passage-source-button" @onclick="ToggleSource">&#9888;</button>
             </div>
         </section>
     }
     @* Source link placed immediately beneath the transcription/translation section (outside of it) *@
     @if (_showSource)
     {
-        <div style="margin-top:0.5rem; margin-bottom:0.5rem;" class="section-gutter source-gutter">
+        <div class="section-gutter source-gutter passage-source">
             <p><a href="@_session.SourceUrl" target="_blank" rel="noopener noreferrer">@_session.SourceUrl</a></p>
         </div>
     }
@@ -186,9 +180,10 @@ else if (_session is not null)
                 }
                 else
                 {
-                    // ensure it points to /media/...
                     var trimmed = media.TrimStart('/');
-                    if (!trimmed.StartsWith("media/", StringComparison.OrdinalIgnoreCase))
+                    if (trimmed.StartsWith("audio/", StringComparison.OrdinalIgnoreCase))
+                        trimmed = "media/" + trimmed["audio/".Length..];
+                    else if (!trimmed.StartsWith("media/", StringComparison.OrdinalIgnoreCase))
                         trimmed = "media/" + trimmed;
 
                     // use relative URL so the browser requests it from the Blazor host
@@ -211,6 +206,12 @@ else if (_session is not null)
         if (_selectedAnswers.Length <= questionIndex) return;
         _selectedAnswers[questionIndex] = answerIndex;
     }
+
+    private bool IsCorrectChoice(int questionIndex, int answerIndex) =>
+        _showCorrectAnswers &&
+        _correctChoicesByPosition is not null &&
+        _correctChoicesByPosition.Length > questionIndex &&
+        _correctChoicesByPosition[questionIndex] == answerIndex;
 
     private void ToggleText()
     {

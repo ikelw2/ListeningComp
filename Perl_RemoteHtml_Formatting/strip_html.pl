@@ -5,9 +5,18 @@ use File::Spec;
 use FindBin qw($Bin);
 use JSON::PP ();
 
-# Usage: perl strip_html.pl [--dry-run] [sessions_dir]
+# Overall Usage: perl strip_html.pl [--dry-run] [sessions_dir]
+
+# --dry-run anywhere on the command line turns on report-only mode
+# (grep in scalar context returns the match count, 1 or more is true, 0 is false.
 my $dry_run = grep { $_ eq '--dry-run' } @ARGV;
+
+# Everything that isn't the --dry-run flag is assigned to an array of args.
 my @args    = grep { $_ ne '--dry-run' } @ARGV;
+
+# Optional first positional argument overrides the target directory; otherwise
+# default to the "sessions" folder next to this script ($Bin), regardless of
+# the current working directory.
 my $dir = $args[0] // File::Spec->catdir($Bin, 'sessions');
 
 strip_html_from_session_files($dir, $dry_run);
@@ -61,13 +70,33 @@ sub strip_html_from_session_files {
     return $total_removed;
 }
 
-# Strips HTML tags from a raw (still JSON-escaped) string; returns the count removed.
+# Strips HTML tags from a raw (still JSON-escaped) string, editing it in place.
+# Takes a reference to the string and returns the number of tags removed.
 sub _strip_tags {
     my ($ref) = @_;
+
+    # JSON may write "<" and ">" literally or as the escapes \u003c / \u003e,
+    # so both forms are accepted as tag delimiters (hex digit in either case).
     my $lt = qr/(?:<|\\u003[cC])/;
     my $gt = qr/(?:>|\\u003[eE])/;
+
+    # s///g returns the number of replacements made, which is added to $n.
     my $n = 0;
-    $n += $$ref =~ s{$lt!--.*?--$gt}{}gs;                                  # <!-- comments -->
-    $n += $$ref =~ s{$lt/?[A-Za-z][A-Za-z0-9:-]*(?:\s(?:(?!$gt).)*?)?/?$gt}{}gs; # <tag attr="..."> </tag> <br/>
+
+    # HTML comments: "<!--" up to the nearest "-->". The non-greedy .*? stops
+    # at the first closing marker, and /s lets a comment span multiple lines.
+    $n += $$ref =~ s{$lt!--.*?--$gt}{}gs;
+
+    # Opening, closing and self-closing tags, e.g. <u>, </b>, <br/>,
+    # <span style="color:red">. Breakdown:
+    #   $lt /?                        "<", optionally followed by "/" (closing tag)
+    #   [A-Za-z][A-Za-z0-9:-]*        tag name; must start with a letter, so text
+    #                                 such as "1 < 2" is never treated as a tag
+    #   (?:\s(?:(?!$gt).)*?)?         optional attributes: whitespace, then any
+    #                                 characters up to (not including) the next ">"
+    #   /? $gt                        optional "/" for self-closing tags, then ">"
+    # Tags are deleted outright; no space is inserted in their place.
+    $n += $$ref =~ s{$lt/?[A-Za-z][A-Za-z0-9:-]*(?:\s(?:(?!$gt).)*?)?/?$gt}{}gs;
+
     return $n;
 }
