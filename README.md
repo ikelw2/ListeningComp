@@ -6,5 +6,4 @@ how to develop and debug APIs endpoints.
 
 The end result closely replicates the front-end only single-page-app located at https://landnavapp.com/l/daily.html 
 
-See the screenshot
 ![screenshot showing blazor webasm frontend and api workings](docs/ListeningCompBlazor.png)
